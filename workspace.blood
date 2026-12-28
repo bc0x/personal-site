@@ -1,0 +1,10 @@
+Workspace {
+    members: [
+        "pkg/web",
+        "pkg/web_build",
+        "site",
+    ]
+    default: [
+        "site",
+    ]
+}

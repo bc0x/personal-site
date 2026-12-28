@@ -1,0 +1,11 @@
+Package {
+    name: "site"
+    src: "."
+    entry: "site.main"
+    deps: [
+        Dep { name: "web", caps: [] }
+        Dep { name: "web_build", caps: [.Fs, .Stdio] }
+    ]
+    caps: [.Fs, .Stdio, .Env]
+    test_caps: []
+}

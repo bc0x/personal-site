@@ -1,0 +1,32 @@
+namespace site
+
+test "home page renders Tier 1 with all clients and BC monogram" {
+    let doc = home_page("/assets/styles.css", "https://bcox.dev/")
+    assert doc.tier is .Ops
+    let html = doc.render()
+    assert html.contains("Brandon Cox")
+    assert html.contains("Slalom Build")
+    assert html.contains("Capital One")
+    assert html.contains("Amazon")
+    assert html.contains("Royal Caribbean")
+    assert html.contains("Nike")
+    assert html.contains("Pokémon Center")
+    assert html.contains("Extended Stay America")
+    assert html.contains("Compass Group")
+    assert html.contains("OneCall")
+    assert html.contains("State of Georgia")
+    assert html.contains("SSA Group")
+    assert html.contains("data-bw-theme")
+    assert html.contains("data-bw-copy=\"brandon.cox@pm.me\"")
+    assert html.contains("monogram-frame")
+    assert !html.contains("Cox Software Solutions")
+}
+
+test "404 page renders Tier 0 and stays out of sitemap" {
+    let doc = not_found_page("/assets/styles.css")
+    assert doc.tier is .Static
+    assert !doc.in_sitemap
+    let html = doc.render()
+    assert html.contains("Page not found")
+    assert !html.contains("blood-dom.js")
+}

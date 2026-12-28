@@ -1,0 +1,549 @@
+/// Static site generator for https://bcox.dev using `pkg/web` and `pkg/web_build`.
+///
+/// Pages emitted into `dist/`:
+///   /         -> Tier 1 (theme toggle + copy email via blood-dom.js; 0 B WASM)
+///   /404.html -> Tier 0 (0 B JS, 0 B WASM, excluded from sitemap.xml)
+namespace site
+
+priv fn bc_monogram(mut v: web.View<web.NoMsg>) {
+    v.svg("0 0 42 42") { v =>
+        v.width_attr("40")
+        v.height_attr("40")
+        v.attr("fill", "none")
+        v.aria_hidden()
+        v.svg_rect { v =>
+            v.class("monogram-frame")
+            v.attr("x", "1")
+            v.attr("y", "1")
+            v.attr("width", "40")
+            v.attr("height", "40")
+            v.attr("rx", "7")
+            v.attr("stroke", "currentColor")
+            v.attr("stroke-opacity", "0.22")
+            v.attr("stroke-width", "1.25")
+        }
+        v.svg_path_with("M8.5 12.5H14.4C16.75 12.5 18.2 13.95 18.2 16.35C18.2 18.65 16.75 20.5 14.4 20.5H8.5V12.5Z") { v =>
+            v.attr("stroke", "currentColor")
+            v.attr("stroke-width", "1.6")
+            v.attr("stroke-linejoin", "round")
+        }
+        v.svg_path_with("M8.5 20.5H15.1C17.65 20.5 19.2 22.25 19.2 25C19.2 27.65 17.65 29.5 15.1 29.5H8.5V20.5Z") { v =>
+            v.attr("stroke", "currentColor")
+            v.attr("stroke-width", "1.6")
+            v.attr("stroke-linejoin", "round")
+        }
+        v.svg_path_with("M32.4 16.2C31.25 13.9 29.4 12.5 27.1 12.5C24.2 12.5 22.3 15.1 22.3 21C22.3 26.9 24.2 29.5 27.1 29.5C28.05 29.5 28.9 29.22 29.65 28.72") { v =>
+            v.attr("stroke", "currentColor")
+            v.attr("stroke-width", "1.6")
+            v.attr("stroke-linecap", "round")
+            v.attr("stroke-opacity", "0.72")
+        }
+        v.svg_circle { v =>
+            v.class("monogram-dot")
+            v.attr("cx", "31.8")
+            v.attr("cy", "27.2")
+            v.attr("r", "2.2")
+        }
+    }
+}
+
+priv fn sun_icon(mut v: web.View<web.NoMsg>) {
+    v.svg("0 0 24 24") { v =>
+        v.class("icon-sun")
+        v.width_attr("15")
+        v.height_attr("15")
+        v.attr("fill", "none")
+        v.attr("stroke", "currentColor")
+        v.attr("stroke-width", "1.75")
+        v.attr("stroke-linecap", "round")
+        v.attr("stroke-linejoin", "round")
+        v.aria_hidden()
+        v.svg_circle { v =>
+            v.attr("cx", "12")
+            v.attr("cy", "12")
+            v.attr("r", "4")
+        }
+        v.svg_path("M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4")
+    }
+}
+
+priv fn moon_icon(mut v: web.View<web.NoMsg>) {
+    v.svg("0 0 24 24") { v =>
+        v.class("icon-moon")
+        v.width_attr("14")
+        v.height_attr("14")
+        v.attr("fill", "none")
+        v.attr("stroke", "currentColor")
+        v.attr("stroke-width", "1.75")
+        v.attr("stroke-linecap", "round")
+        v.attr("stroke-linejoin", "round")
+        v.aria_hidden()
+        v.svg_path("M20.4 14.7A8.5 8.5 0 0 1 9.3 3.6a8.5 8.5 0 1 0 11.1 11.1Z")
+    }
+}
+
+priv fn copy_icon(mut v: web.View<web.NoMsg>) {
+    v.svg("0 0 24 24") { v =>
+        v.class("icon-copy")
+        v.width_attr("12.5")
+        v.height_attr("12.5")
+        v.attr("fill", "none")
+        v.attr("stroke", "currentColor")
+        v.attr("stroke-width", "1.8")
+        v.attr("stroke-linecap", "round")
+        v.attr("stroke-linejoin", "round")
+        v.aria_hidden()
+        v.svg_rect { v =>
+            v.attr("x", "9")
+            v.attr("y", "9")
+            v.attr("width", "12")
+            v.attr("height", "12")
+            v.attr("rx", "2")
+        }
+        v.svg_path("M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1")
+    }
+}
+
+priv fn check_icon(mut v: web.View<web.NoMsg>) {
+    v.svg("0 0 24 24") { v =>
+        v.class("icon-check")
+        v.width_attr("12.5")
+        v.height_attr("12.5")
+        v.attr("fill", "none")
+        v.attr("stroke", "currentColor")
+        v.attr("stroke-width", "2.1")
+        v.attr("stroke-linecap", "round")
+        v.attr("stroke-linejoin", "round")
+        v.aria_hidden()
+        v.svg_path("m5 12.5 4.5 4.5L19 7.5")
+    }
+}
+
+priv fn arrow_icon(mut v: web.View<web.NoMsg>) {
+    v.svg("0 0 12 12") { v =>
+        v.class("arrow")
+        v.attr("fill", "none")
+        v.attr("stroke", "currentColor")
+        v.attr("stroke-width", "1.5")
+        v.attr("stroke-linecap", "round")
+        v.attr("stroke-linejoin", "round")
+        v.aria_hidden()
+        v.svg_path("M3.1 8.9 8.9 3.1M4.3 3.1h4.6v4.6")
+    }
+}
+
+priv fn dot_sep(extra_class: str, mut v: web.View<web.NoMsg>) {
+    v.span { v =>
+        v.class(if extra_class.is_empty() { "sep" } else { "sep $extra_class" })
+        v.aria_hidden()
+        v.text("·")
+    }
+}
+
+priv fn focus_row(title: str, tag: str, desc: str, mut v: web.View<web.NoMsg>) {
+    v.li { v =>
+        v.class("focus-row")
+        v.h3 { v => v.class("focus-title"); v.text(title) }
+        v.span { v => v.class("focus-tag"); v.text(tag) }
+        v.p { v => v.class("focus-desc"); v.text(desc) }
+    }
+}
+
+priv fn role_row(title: str, dates: str, mut v: web.View<web.NoMsg>) {
+    v.li { v =>
+        v.class("role-row")
+        v.span { v => v.class("role-title"); v.text(title) }
+        v.span { v => v.class("role-dates tabular"); v.text(dates) }
+    }
+}
+
+priv struct OrgRow {
+    org: str
+    role: str
+    dates: str
+    is_edu: bool = false
+}
+
+priv struct PageMeta {
+    title: str
+    desc: str
+    canonical: str
+    css_url: str
+}
+
+priv fn org_single_row(row: OrgRow, mut v: web.View<web.NoMsg>) {
+    v.li { v =>
+        v.class(if row.is_edu { "org-row org-single org-edu" } else { "org-row org-single" })
+        v.div { v =>
+            v.class("org-inline")
+            v.h3 { v => v.class("org-name"); v.text(row.org) }
+            v.span { v => v.class("org-role"); v.text(row.role) }
+        }
+        v.span { v => v.class("tenure tabular"); v.text(row.dates) }
+    }
+}
+
+priv fn stack_item(label: str, mut v: web.View<web.NoMsg>) {
+    v.span { v => v.class("stack-item"); v.text(label) }
+}
+
+priv fn draw_header(with_theme_toggle: bool, mut v: web.View<web.NoMsg>) {
+    v.header { v =>
+        v.class("site-header")
+        v.aria_label("Primary")
+        v.a("/") { v =>
+            v.class("monogram")
+            v.aria_label("Brandon Cox — bcox.dev")
+            bc_monogram(mut v)
+        }
+        if with_theme_toggle {
+            v.button { v =>
+                v.type_attr("button")
+                v.class("theme-toggle")
+                v.aria_label("Toggle color theme")
+                v.title_attr("Toggle color theme")
+                v.client_theme_toggle()
+                sun_icon(mut v)
+                moon_icon(mut v)
+            }
+        }
+    }
+}
+
+priv fn draw_footer(mut v: web.View<web.NoMsg>) {
+    v.footer { v =>
+        v.class("site-footer reveal")
+        v.p { v =>
+            v.class("colophon")
+            v.text("Built with Blood ")
+            v.span { v => v.class("mono-quiet"); v.text("(blood-web)") }
+            dot_sep("", mut v)
+            v.text("Hosted on Cloudflare")
+        }
+        v.p { v =>
+            v.class("copyright tabular")
+            v.text("© 2026 Brandon Cox")
+        }
+    }
+}
+
+priv fn base_head(meta: PageMeta) -> web.Head {
+    let h = web.Head.new(meta.title)
+    h.description = meta.desc.clone()
+    h.canonical = meta.canonical.clone()
+    h.color_scheme = "light dark"
+    h.theme_color = "#FBFBF9"
+    h.favicon_svg("/favicon.svg")
+    h.manifest("/site.webmanifest")
+    h.llms_txt("/llms.txt")
+    h.preload_font("/fonts/inter-400-600-normal.woff2")
+    h.preload_font("/fonts/newsreader-400-italic.woff2")
+    h.preload_font("/fonts/ibm-plex-mono-400-normal.woff2")
+    h.preload_font("/fonts/ibm-plex-mono-500-normal.woff2")
+    h.stylesheet(meta.css_url)
+    h.og = web.OgMeta {
+        kind: "website",
+        site_name: "bcox.dev",
+        title: meta.title.clone(),
+        description: meta.desc.clone(),
+        url: meta.canonical.clone(),
+    }
+    h.twitter = web.TwitterMeta {
+        card: "summary",
+        title: meta.title.clone(),
+        description: meta.desc.clone(),
+    }
+    h
+}
+
+priv fn home_page(css_url: str, canonical: str) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.a("#main") { v =>
+        v.class("skip-link")
+        v.text("Skip to content")
+    }
+    v.div { v =>
+        v.class("page")
+        draw_header(true, mut v)
+
+        v.main_el { v =>
+            v.id("main")
+
+            // Intro
+            v.section { v =>
+                v.class("intro reveal")
+                v.aria("labelledby", "intro-name")
+
+                v.div { v =>
+                    v.class("identity")
+                    v.h1 { v => v.id("intro-name"); v.text("Brandon Cox") }
+                    v.p { v =>
+                        v.class("role")
+                        v.text("Senior Software Architect")
+                        dot_sep("", mut v)
+                        v.text("Denver, CO ")
+                        v.span { v => v.class("role-remote"); v.text("(Remote)") }
+                    }
+                }
+
+                v.p { v =>
+                    v.class("bio")
+                    v.text("Software architect with 10+ years building ")
+                    v.em { v => v.text("distributed, cloud-native systems") }
+                    v.text(" across banking, hospitality, e-commerce, and government. Focused on AWS, TypeScript, Python, legacy modernization, and test-harness-driven AI-assisted engineering.")
+                }
+
+                v.p { v =>
+                    v.class("bio bio-clients")
+                    v.text("Currently Senior Architect at ")
+                    v.strong { v => v.text("Slalom Build") }
+                    v.text(", having built systems for ")
+                    v.strong { v => v.text("Capital One") }
+                    v.text(", ")
+                    v.strong { v => v.text("Amazon") }
+                    v.text(", ")
+                    v.strong { v => v.text("Royal Caribbean") }
+                    v.text(", ")
+                    v.strong { v => v.text("Nike") }
+                    v.text(", ")
+                    v.strong { v => v.text("Pokémon Center") }
+                    v.text(", ")
+                    v.strong { v => v.text("Extended Stay America") }
+                    v.text(", ")
+                    v.strong { v => v.text("Compass Group") }
+                    v.text(", ")
+                    v.strong { v => v.text("OneCall") }
+                    v.text(", ")
+                    v.strong { v => v.text("State of Georgia") }
+                    v.text(", and ")
+                    v.strong { v => v.text("SSA Group") }
+                    v.text("; previously at ")
+                    v.strong { v => v.text("Red Ventures") }
+                    v.text(" and ")
+                    v.strong { v => v.text("Basware") }
+                    v.text(".")
+                }
+
+                v.nav { v =>
+                    v.class("contact-links")
+                    v.aria_label("Contact")
+
+                    v.span { v =>
+                        v.class("email-group")
+                        v.a("mailto:brandon.cox@pm.me") { v =>
+                            v.class("text-link email-link")
+                            v.text("brandon.cox@pm.me")
+                        }
+                        v.button { v =>
+                            v.type_attr("button")
+                            v.class("copy-btn")
+                            v.aria_label("Copy email address brandon.cox@pm.me")
+                            v.client_copy("brandon.cox@pm.me", "")
+                            v.span { v =>
+                                v.class("copy-icons")
+                                v.aria_hidden()
+                                copy_icon(mut v)
+                                check_icon(mut v)
+                            }
+                            v.span { v =>
+                                v.class("copy-labels")
+                                v.span { v => v.class("copy-label-idle"); v.text("Copy") }
+                                v.span { v => v.class("copy-label-done"); v.aria_hidden(); v.text("Copied") }
+                            }
+                        }
+                    }
+
+                    dot_sep("contact-sep", mut v)
+
+                    v.a("https://www.linkedin.com/in/bcox-dev/") { v =>
+                        v.class("text-link external-link")
+                        v.target_blank()
+                        v.text("LinkedIn")
+                        arrow_icon(mut v)
+                    }
+                }
+            }
+
+            // Focus
+            v.section { v =>
+                v.class("section reveal")
+                v.aria("labelledby", "focus-heading")
+                v.h2 { v => v.id("focus-heading"); v.class("section-label"); v.text("Focus") }
+                v.ul { v =>
+                    v.class("focus-list")
+                    focus_row(
+                        "Payment Rails & FinTech",
+                        "Banking · AWS",
+                        "Nationwide debit transitions, instant account conversion, and cloud-native payments.",
+                        mut v,
+                    )
+                    focus_row(
+                        "AI-Assisted Modernization",
+                        "Frontend · CI/CD",
+                        "Test-harness-driven upgrades across legacy frontends, runtimes, and delivery pipelines.",
+                        mut v,
+                    )
+                    focus_row(
+                        "Distributed AWS Systems",
+                        "Architecture · AI",
+                        "Event-driven messaging, real-time notifications, and production generative-AI search.",
+                        mut v,
+                    )
+                    focus_row(
+                        "Commerce & Financial Automation",
+                        "Commerce · Data",
+                        "High-traffic commerce re-platforms and real-time AP/AR analytics replacing manual work.",
+                        mut v,
+                    )
+                }
+            }
+
+            // Experience
+            v.section { v =>
+                v.class("section reveal")
+                v.aria("labelledby", "experience-heading")
+                v.h2 { v => v.id("experience-heading"); v.class("section-label"); v.text("Experience") }
+                v.ol { v =>
+                    v.class("timeline")
+                    v.li { v =>
+                        v.class("org-block")
+                        v.div { v =>
+                            v.class("org-row")
+                            v.h3 { v => v.class("org-name"); v.text("Slalom Build") }
+                            v.span { v => v.class("tenure tabular"); v.text("2019–Present") }
+                        }
+                        v.ul { v =>
+                            v.class("role-history")
+                            v.aria_label("Roles at Slalom Build")
+                            role_row("Senior Architect", "2025–Present", mut v)
+                            role_row("Software Architect", "2021–2024", mut v)
+                            role_row("Senior Software Engineer", "2019–2021", mut v)
+                        }
+                    }
+                    org_single_row(OrgRow { org: "Red Ventures", role: "Software Engineer", dates: "2017–2019" }, mut v)
+                    org_single_row(OrgRow { org: "Basware", role: "Software Engineer", dates: "2013–2017" }, mut v)
+                    org_single_row(OrgRow { org: "University of South Carolina", role: "B.S. Computer Science", dates: "2013", is_edu: true }, mut v)
+                }
+            }
+
+            // Core Stack
+            v.section { v =>
+                v.class("section section-compact reveal")
+                v.aria("labelledby", "stack-heading")
+                v.h2 { v => v.id("stack-heading"); v.class("section-label"); v.text("Core Stack") }
+                v.p { v =>
+                    v.class("stack-line")
+                    stack_item("TypeScript", mut v)
+                    dot_sep("", mut v)
+                    stack_item("Python", mut v)
+                    dot_sep("", mut v)
+                    stack_item("AWS", mut v)
+                    dot_sep("", mut v)
+                    stack_item("Node.js", mut v)
+                    dot_sep("", mut v)
+                    stack_item("React", mut v)
+                    dot_sep("", mut v)
+                    stack_item("Terraform", mut v)
+                    dot_sep("", mut v)
+                    stack_item("AI-Assisted Engineering", mut v)
+                }
+            }
+        }
+
+        draw_footer(mut v)
+    }
+
+    let h = base_head(PageMeta {
+        title: "Brandon Cox — Senior Software Architect",
+        desc: "Brandon Cox is a Senior Software Architect in Denver, CO with 10+ years building distributed, cloud-native systems across AWS, TypeScript, and Python.",
+        canonical: canonical.clone(),
+        css_url: css_url.clone(),
+    })
+    h.theme_init = true
+    h.json_ld.push("{\"@context\":\"https://schema.org\",\"@type\":\"Person\",\"name\":\"Brandon Cox\",\"jobTitle\":\"Senior Software Architect\",\"url\":\"https://bcox.dev\",\"sameAs\":[\"https://www.linkedin.com/in/bcox-dev/\"],\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Denver\",\"addressRegion\":\"CO\",\"addressCountry\":\"US\"}}")
+    web.Document.from_view(move h, v)
+}
+
+priv fn not_found_page(css_url: str) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.div { v =>
+        v.class("page")
+        draw_header(false, mut v)
+        v.main_el { v =>
+            v.class("not-found")
+            v.p { v => v.class("not-found-code"); v.text("404") }
+            v.h1 { v => v.text("Page not found") }
+            v.p { v => v.text("That route does not exist on bcox.dev.") }
+            v.p { v =>
+                v.class("not-found-actions")
+                v.a("/") { v => v.class("text-link"); v.text("Back home") }
+            }
+        }
+        draw_footer(mut v)
+    }
+    let h = base_head(PageMeta {
+        title: "Not found — Brandon Cox",
+        desc: "Page not found on bcox.dev.",
+        canonical: "",
+        css_url: css_url.clone(),
+    })
+    h.robots = "noindex"
+    h.theme_init = true
+    let d = web.Document.from_view(move h, v)
+    d.in_sitemap = false
+    d
+}
+
+priv fn require_file(path: str, hint: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    if std.sys.Fs.exists(path)? {
+        return true
+    }
+    std.sys.Stdio.eprintln("site build failed: missing required file '$path'")
+    std.sys.Stdio.eprintln("  hint: $hint")
+    false
+}
+
+priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let out_dir = if args.len() > 0u64 { args[0].clone() } else { "dist" }
+
+    let has_css = require_file("site/styles.css", "run from the repository root")?
+    let has_js = require_file("js/blood-dom.min.js", "vendor js/blood-dom.min.js from anomalyco/blood-web")?
+    if !has_css || !has_js {
+        return false
+    }
+
+    let s = web_build.Site.new(out_dir)
+    s.origin = "https://bcox.dev"
+    s.public_dir = "site/public"
+    s.runtime_file = "js/blood-dom.min.js"
+
+    let css_url = s.add_asset("styles.css", "site/styles.css")?
+    s.add_page("/", home_page(css_url, s.canonical("/")))
+    s.add_page("/404.html", not_found_page(css_url))
+
+    s.add_raw(
+        "llms.txt",
+        "# Brandon Cox (bcox.dev)\n\nSenior Software Architect based in Denver, CO (Remote).\n10+ years building distributed, cloud-native systems across banking, hospitality, e-commerce, and government.\n\n## Experience\n- Slalom Build (2019–Present): Senior Architect, Software Architect, Senior Software Engineer\n- Clients via Slalom Build: Capital One, Amazon, Royal Caribbean, Nike, Pokémon Center, Extended Stay America, Compass Group, OneCall, State of Georgia, SSA Group\n- Red Ventures (2017–2019): Software Engineer\n- Basware (2013–2017): Software Engineer\n- University of South Carolina (2013): B.S. Computer Science\n\n## Core Stack\nTypeScript, Python, AWS, Node.js, React, Terraform, AI-Assisted Engineering\n\n## Contact\n- Email: brandon.cox@pm.me\n- LinkedIn: https://www.linkedin.com/in/bcox-dev/\n",
+    )
+    s.add_raw(
+        "site.webmanifest",
+        "{\"name\":\"Brandon Cox\",\"short_name\":\"bcox.dev\",\"start_url\":\"/\",\"display\":\"standalone\",\"background_color\":\"#FBFBF9\",\"theme_color\":\"#FBFBF9\",\"icons\":[{\"src\":\"/favicon.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\"}]}\n",
+    )
+
+    let rep = s.build()?
+    std.sys.Stdio.write_out(rep.format_table())?
+    true
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let ok = try { run_build()? } catch {
+            e => {
+                std.sys.Stdio.eprintln("site build failed: $e")
+                false
+            }
+        }
+        if ok { 0u8 } else { 1u8 }
+    }
+}

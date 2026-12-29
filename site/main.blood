@@ -164,11 +164,20 @@ priv struct OrgRow {
     is_edu: bool = false
 }
 
+priv struct SiteAssets {
+    css_url: str
+    favicon_ico: str
+    favicon_32: str
+    favicon_16: str
+    favicon_svg: str
+    apple_touch: str
+}
+
 priv struct PageMeta {
     title: str
     desc: str
     canonical: str
-    css_url: str
+    assets: SiteAssets
 }
 
 priv fn org_single_row(row: OrgRow, mut v: web.View<web.NoMsg>) {
@@ -233,18 +242,19 @@ priv fn base_head(meta: PageMeta) -> web.Head {
     h.canonical = meta.canonical.clone()
     h.color_scheme = "light dark"
     h.theme_color = "#FBFBF9"
-    h.favicon_ico("/favicon.ico")
-    h.favicon_png("/favicon-32x32.png", "32x32")
-    h.favicon_png("/favicon-16x16.png", "16x16")
-    h.favicon_svg("/favicon.svg")
-    h.apple_touch_icon("/apple-touch-icon.png")
+    h.links.push(web.LinkTag { rel: "icon", href: meta.assets.favicon_ico.clone(), type_attr: "image/x-icon", sizes: "any" })
+    h.links.push(web.LinkTag { rel: "shortcut icon", href: meta.assets.favicon_ico.clone(), type_attr: "image/x-icon" })
+    h.favicon_png(meta.assets.favicon_32.clone(), "32x32")
+    h.favicon_png(meta.assets.favicon_16.clone(), "16x16")
+    h.links.push(web.LinkTag { rel: "icon", href: meta.assets.favicon_svg.clone(), type_attr: "image/svg+xml" })
+    h.apple_touch_icon(meta.assets.apple_touch.clone())
     h.manifest("/site.webmanifest")
     h.llms_txt("/llms.txt")
     h.preload_font("/fonts/inter-400-600-normal.woff2")
     h.preload_font("/fonts/newsreader-400-italic.woff2")
     h.preload_font("/fonts/ibm-plex-mono-400-normal.woff2")
     h.preload_font("/fonts/ibm-plex-mono-500-normal.woff2")
-    h.stylesheet(meta.css_url)
+    h.stylesheet(meta.assets.css_url.clone())
     h.og = web.OgMeta {
         kind: "website",
         site_name: "bcox.dev",
@@ -260,7 +270,7 @@ priv fn base_head(meta: PageMeta) -> web.Head {
     h
 }
 
-priv fn home_page(css_url: str, canonical: str) -> web.Document {
+priv fn home_page(assets: SiteAssets, canonical: str) -> web.Document {
     let v = web.View.new<web.NoMsg>()
     v.a("#main") { v =>
         v.class("skip-link")
@@ -461,14 +471,21 @@ priv fn home_page(css_url: str, canonical: str) -> web.Document {
         title: "Brandon Cox — Senior Software Architect",
         desc: "Brandon Cox is a Senior Software Architect in Denver, CO with 10+ years building distributed, cloud-native systems across AWS, TypeScript, and Python.",
         canonical: canonical.clone(),
-        css_url: css_url.clone(),
+        assets: SiteAssets {
+            css_url: assets.css_url.clone(),
+            favicon_ico: assets.favicon_ico.clone(),
+            favicon_32: assets.favicon_32.clone(),
+            favicon_16: assets.favicon_16.clone(),
+            favicon_svg: assets.favicon_svg.clone(),
+            apple_touch: assets.apple_touch.clone(),
+        },
     })
     h.theme_init = true
     h.json_ld.push("{\"@context\":\"https://schema.org\",\"@type\":\"Person\",\"name\":\"Brandon Cox\",\"jobTitle\":\"Senior Software Architect\",\"url\":\"https://bcox.dev\",\"sameAs\":[\"https://www.linkedin.com/in/bcox-dev/\"],\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Denver\",\"addressRegion\":\"CO\",\"addressCountry\":\"US\"}}")
     web.Document.from_view(move h, v)
 }
 
-priv fn not_found_page(css_url: str) -> web.Document {
+priv fn not_found_page(assets: SiteAssets) -> web.Document {
     let v = web.View.new<web.NoMsg>()
     v.div { v =>
         v.class("page")
@@ -489,7 +506,14 @@ priv fn not_found_page(css_url: str) -> web.Document {
         title: "Not found — Brandon Cox",
         desc: "Page not found on bcox.dev.",
         canonical: "",
-        css_url: css_url.clone(),
+        assets: SiteAssets {
+            css_url: assets.css_url.clone(),
+            favicon_ico: assets.favicon_ico.clone(),
+            favicon_32: assets.favicon_32.clone(),
+            favicon_16: assets.favicon_16.clone(),
+            favicon_svg: assets.favicon_svg.clone(),
+            apple_touch: assets.apple_touch.clone(),
+        },
     })
     h.robots = "noindex"
     h.theme_init = true
@@ -522,9 +546,16 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fai
     s.public_dir = "site/public"
     s.runtime_file = "js/blood-dom.min.js"
 
-    let css_url = s.add_asset("styles.css", "site/styles.css")?
-    s.add_page("/", home_page(css_url, s.canonical("/")))
-    s.add_page("/404.html", not_found_page(css_url))
+    let assets = SiteAssets {
+        css_url: s.add_asset("styles.css", "site/styles.css")?,
+        favicon_ico: s.add_asset("favicon.ico", "site/public/favicon.ico")?,
+        favicon_32: s.add_asset("favicon-32x32.png", "site/public/favicon-32x32.png")?,
+        favicon_16: s.add_asset("favicon-16x16.png", "site/public/favicon-16x16.png")?,
+        favicon_svg: s.add_asset("favicon.svg", "site/public/favicon.svg")?,
+        apple_touch: s.add_asset("apple-touch-icon.png", "site/public/apple-touch-icon.png")?,
+    }
+    s.add_page("/", home_page(assets, s.canonical("/")))
+    s.add_page("/404.html", not_found_page(assets))
 
     s.add_raw(
         "llms.txt",

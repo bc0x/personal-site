@@ -1,7 +1,18 @@
 namespace site
 
+priv fn test_assets() -> SiteAssets {
+    SiteAssets {
+        css_url: "/assets/styles.css",
+        favicon_ico: "/assets/favicon.ico",
+        favicon_32: "/assets/favicon-32x32.png",
+        favicon_16: "/assets/favicon-16x16.png",
+        favicon_svg: "/assets/favicon.svg",
+        apple_touch: "/assets/apple-touch-icon.png",
+    }
+}
+
 test "home page renders Tier 1 with all clients and BC monogram" {
-    let doc = home_page("/assets/styles.css", "https://bcox.dev/")
+    let doc = home_page(test_assets(), "https://bcox.dev/")
     assert doc.tier is .Ops
     let html = doc.render()
     assert html.contains("Brandon Cox")
@@ -19,11 +30,13 @@ test "home page renders Tier 1 with all clients and BC monogram" {
     assert html.contains("data-bw-theme")
     assert html.contains("data-bw-copy=\"brandon.cox@pm.me\"")
     assert html.contains("monogram-frame")
+    assert html.contains("/assets/favicon.ico")
+    assert html.contains("/assets/favicon-32x32.png")
     assert !html.contains("Cox Software Solutions")
 }
 
 test "404 page renders Tier 0 and stays out of sitemap" {
-    let doc = not_found_page("/assets/styles.css")
+    let doc = not_found_page(test_assets())
     assert doc.tier is .Static
     assert !doc.in_sitemap
     let html = doc.render()

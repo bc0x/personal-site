@@ -233,7 +233,11 @@ priv fn base_head(meta: PageMeta) -> web.Head {
     h.canonical = meta.canonical.clone()
     h.color_scheme = "light dark"
     h.theme_color = "#FBFBF9"
+    h.favicon_ico("/favicon.ico")
+    h.favicon_png("/favicon-32x32.png", "32x32")
+    h.favicon_png("/favicon-16x16.png", "16x16")
     h.favicon_svg("/favicon.svg")
+    h.apple_touch_icon("/apple-touch-icon.png")
     h.manifest("/site.webmanifest")
     h.llms_txt("/llms.txt")
     h.preload_font("/fonts/inter-400-600-normal.woff2")
@@ -528,7 +532,7 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fai
     )
     s.add_raw(
         "site.webmanifest",
-        "{\"name\":\"Brandon Cox\",\"short_name\":\"bcox.dev\",\"start_url\":\"/\",\"display\":\"standalone\",\"background_color\":\"#FBFBF9\",\"theme_color\":\"#FBFBF9\",\"icons\":[{\"src\":\"/favicon.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\"}]}\n",
+        "{\"name\":\"Brandon Cox\",\"short_name\":\"bcox.dev\",\"start_url\":\"/\",\"display\":\"standalone\",\"background_color\":\"#FBFBF9\",\"theme_color\":\"#FBFBF9\",\"icons\":[{\"src\":\"/favicon.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\"},{\"src\":\"/apple-touch-icon.png\",\"sizes\":\"180x180\",\"type\":\"image/png\"}]}\n",
     )
 
     let rep = s.build()?

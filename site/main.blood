@@ -166,10 +166,9 @@ priv struct OrgRow {
 
 priv struct SiteAssets {
     css_url: str
-    favicon_ico: str
+    favicon_48: str
     favicon_32: str
     favicon_16: str
-    favicon_svg: str
     apple_touch: str
 }
 
@@ -242,11 +241,9 @@ priv fn base_head(meta: PageMeta) -> web.Head {
     h.canonical = meta.canonical.clone()
     h.color_scheme = "light dark"
     h.theme_color = "#FBFBF9"
-    h.links.push(web.LinkTag { rel: "icon", href: meta.assets.favicon_ico.clone(), type_attr: "image/x-icon", sizes: "any" })
-    h.links.push(web.LinkTag { rel: "shortcut icon", href: meta.assets.favicon_ico.clone(), type_attr: "image/x-icon" })
     h.favicon_png(meta.assets.favicon_32.clone(), "32x32")
+    h.favicon_png(meta.assets.favicon_48.clone(), "48x48")
     h.favicon_png(meta.assets.favicon_16.clone(), "16x16")
-    h.links.push(web.LinkTag { rel: "icon", href: meta.assets.favicon_svg.clone(), type_attr: "image/svg+xml" })
     h.apple_touch_icon(meta.assets.apple_touch.clone())
     h.manifest("/site.webmanifest")
     h.llms_txt("/llms.txt")
@@ -473,10 +470,9 @@ priv fn home_page(assets: SiteAssets, canonical: str) -> web.Document {
         canonical: canonical.clone(),
         assets: SiteAssets {
             css_url: assets.css_url.clone(),
-            favicon_ico: assets.favicon_ico.clone(),
+            favicon_48: assets.favicon_48.clone(),
             favicon_32: assets.favicon_32.clone(),
             favicon_16: assets.favicon_16.clone(),
-            favicon_svg: assets.favicon_svg.clone(),
             apple_touch: assets.apple_touch.clone(),
         },
     })
@@ -508,10 +504,9 @@ priv fn not_found_page(assets: SiteAssets) -> web.Document {
         canonical: "",
         assets: SiteAssets {
             css_url: assets.css_url.clone(),
-            favicon_ico: assets.favicon_ico.clone(),
+            favicon_48: assets.favicon_48.clone(),
             favicon_32: assets.favicon_32.clone(),
             favicon_16: assets.favicon_16.clone(),
-            favicon_svg: assets.favicon_svg.clone(),
             apple_touch: assets.apple_touch.clone(),
         },
     })
@@ -548,10 +543,9 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fai
 
     let assets = SiteAssets {
         css_url: s.add_asset("styles.css", "site/styles.css")?,
-        favicon_ico: s.add_asset("favicon.ico", "site/public/favicon.ico")?,
+        favicon_48: s.add_asset("favicon-48x48.png", "site/public/favicon-48x48.png")?,
         favicon_32: s.add_asset("favicon-32x32.png", "site/public/favicon-32x32.png")?,
         favicon_16: s.add_asset("favicon-16x16.png", "site/public/favicon-16x16.png")?,
-        favicon_svg: s.add_asset("favicon.svg", "site/public/favicon.svg")?,
         apple_touch: s.add_asset("apple-touch-icon.png", "site/public/apple-touch-icon.png")?,
     }
     s.add_page("/", home_page(assets, s.canonical("/")))

@@ -3,10 +3,9 @@ namespace site
 priv fn test_assets() -> SiteAssets {
     SiteAssets {
         css_url: "/assets/styles.css",
-        favicon_ico: "/assets/favicon.ico",
+        favicon_48: "/assets/favicon-48x48.png",
         favicon_32: "/assets/favicon-32x32.png",
         favicon_16: "/assets/favicon-16x16.png",
-        favicon_svg: "/assets/favicon.svg",
         apple_touch: "/assets/apple-touch-icon.png",
     }
 }
@@ -30,8 +29,8 @@ test "home page renders Tier 1 with all clients and BC monogram" {
     assert html.contains("data-bw-theme")
     assert html.contains("data-bw-copy=\"brandon.cox@pm.me\"")
     assert html.contains("monogram-frame")
-    assert html.contains("/assets/favicon.ico")
     assert html.contains("/assets/favicon-32x32.png")
+    assert html.contains("/assets/favicon-48x48.png")
     assert !html.contains("Cox Software Solutions")
 }
 
